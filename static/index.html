@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Analysis</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="layout">
+
+  <!-- ============ board column ============ -->
+  <section class="board-col">
+    <div class="board-wrap">
+      <div class="eval-bar" id="evalBar" title="Evaluation">
+        <div class="eval-bar-white" id="evalBarWhite"></div>
+        <span class="eval-bar-label" id="evalBarLabel"></span>
+      </div>
+      <div class="board-box" id="boardBox">
+        <div class="board" id="board"></div>
+        <svg class="shapes-svg" id="shapesSvg" viewBox="0 0 8 8"></svg>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="nav-buttons">
+        <button id="btnStart" title="First move (Home)">&#x23EE;</button>
+        <button id="btnPrev" title="Previous (&larr;)">&#x25C0;</button>
+        <button id="btnNext" title="Next (&rarr;)">&#x25B6;</button>
+        <button id="btnEnd" title="Last move (End)">&#x23ED;</button>
+        <button id="btnFlip" title="Flip board (f)">&#x21C5;</button>
+        <button id="btnReset" title="New game">New</button>
+      </div>
+      <div class="fen-row">
+        <input id="fenInput" type="text" spellcheck="false"
+               placeholder="Paste FEN and press Enter to load position">
+        <button id="btnLoadFen">Load</button>
+      </div>
+      <div class="settings-row">
+        <label>Theme
+          <select id="uiThemeSelect">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+        <label>Board
+          <select id="boardThemeSelect">
+            <option value="brown">Brown</option>
+            <option value="green">Green</option>
+            <option value="blue">Blue</option>
+            <option value="purple">Purple</option>
+            <option value="grey">Grey</option>
+          </select>
+        </label>
+        <span class="hint">Right-click: circle · right-drag: arrow (Shift=red, Alt=blue, Ctrl=yellow)</span>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </section>
+
+  <!-- ============ analysis column ============ -->
+  <section class="analysis-col">
+    <div class="panel analysis-panel">
+      <div class="panel-header">
+        <span class="panel-title">Analysis</span>
+        <select id="engineSelect" title="Engine">
+          <option value="stockfish">Stockfish 18</option>
+          <option value="lc0">Lc0 (BT4)</option>
+        </select>
+      </div>
+      <div class="engine-stats" id="engineStats">&nbsp;</div>
+      <ol class="engine-lines" id="engineLines"></ol>
+    </div>
+
+    <div class="panel moves-panel">
+      <div class="panel-header"><span class="panel-title">Moves</span></div>
+      <div class="move-list" id="moveList"></div>
+    </div>
+  </section>
+
+  <!-- ============ chat column ============ -->
+  <section class="chat-col panel">
+    <div class="panel-header">
+      <span class="panel-title">Coach</span>
+      <select id="modelSelect" title="Ollama model"></select>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-hint">Ask about the position — the current FEN, move
+        history and engine lines are sent along automatically.</div>
+    </div>
+    <div class="quick-prompts">
+      <button data-prompt="Why is the engine's top move the best move here? Explain the idea behind it.">Why is this best?</button>
+      <button data-prompt="Was the last move played a good move? If it is bad, explain why and what was better.">Rate last move</button>
+      <button data-prompt="What are the plans for both sides in this position?">Plans?</button>
+    </div>
+    <form class="chat-input-row" id="chatForm">
+      <textarea id="chatInput" rows="2" placeholder="Ask the coach… (Enter to send, Shift+Enter for newline)"></textarea>
+      <button type="submit" id="chatSend">Send</button>
+    </form>
+  </section>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>
