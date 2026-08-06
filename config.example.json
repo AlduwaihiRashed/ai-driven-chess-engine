@@ -1,0 +1,22 @@
+{
+  "ollama_url": "http://localhost:11434",
+  "default_model": "gemma4:e4b",
+  "multipv": 5,
+  "engines": {
+    "stockfish": {
+      "label": "Stockfish",
+      "path": "/usr/bin/stockfish",
+      "options": {
+        "Threads": "auto",
+        "Hash": 1024
+      }
+    },
+    "lc0": {
+      "label": "Lc0",
+      "path": "/usr/local/bin/lc0",
+      "options": {
+        "WeightsFile": "/path/to/network.pb.gz"
+      }
+    }
+  }
+}

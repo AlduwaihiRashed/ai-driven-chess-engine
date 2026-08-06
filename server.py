@@ -20,32 +20,21 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-CHESS_DIR = BASE.parent
-SYZYGY = str(CHESS_DIR / "syzygy")
 
-ENGINE_CONFIG = {
-    "stockfish": {
-        "path": str(CHESS_DIR / "engines/stockfish/src/stockfish"),
-        "options": {
-            "Threads": max(1, (os.cpu_count() or 4) - 2),
-            "Hash": 1024,
-            "SyzygyPath": SYZYGY,
-        },
-    },
-    "lc0": {
-        "path": str(CHESS_DIR / "engines/lc0/build/release/lc0"),
-        "options": {
-            "WeightsFile": str(
-                CHESS_DIR / "networks/BT4-1024x15x32h-swa-6147500-policytune-332.pb.gz"
-            ),
-            "SyzygyPath": SYZYGY,
-        },
-    },
-}
+CONFIG_PATH = BASE / "config.json"
+if not CONFIG_PATH.exists():
+    raise SystemExit(
+        "config.json not found — copy config.example.json to config.json "
+        "and set your engine paths."
+    )
+CONFIG = json.loads(CONFIG_PATH.read_text())
 
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
-DEFAULT_MODEL = "gemma4:e4b"
-MULTIPV = 5
+ENGINE_CONFIG: dict = CONFIG.get("engines", {})
+if not ENGINE_CONFIG:
+    raise SystemExit("config.json defines no engines.")
+OLLAMA_URL = os.environ.get("OLLAMA_URL") or CONFIG.get("ollama_url", "http://localhost:11434")
+DEFAULT_MODEL = CONFIG.get("default_model", "gemma4:e4b")
+MULTIPV = int(CONFIG.get("multipv", 5))
 
 app = FastAPI()
 
@@ -63,7 +52,13 @@ async def get_engine(name: str) -> chess.engine.Protocol:
             return engine
         cfg = ENGINE_CONFIG[name]
         _, engine = await chess.engine.popen_uci(cfg["path"])
-        opts = {k: v for k, v in cfg["options"].items() if k in engine.options}
+        opts = {}
+        for key, value in cfg.get("options", {}).items():
+            if key not in engine.options:
+                continue
+            if value == "auto" and key.lower() == "threads":
+                value = max(1, (os.cpu_count() or 4) - 2)
+            opts[key] = value
         await engine.configure(opts)
         _engines[name] = engine
         return engine
@@ -277,7 +272,7 @@ def build_system_prompt(req: ChatRequest) -> str:
             f"  {i + 1}. {line.get('san', '?')}  (eval {_eval_str(line)}, depth {line.get('depth', '?')})"
             for i, line in enumerate(req.lines)
         ]
-        engine_name = "Stockfish 18" if req.engine == "stockfish" else "Lc0 (BT4 network)"
+        engine_name = ENGINE_CONFIG.get(req.engine, {}).get("label", req.engine)
         engine_text = f"Top engine lines from {engine_name} (evals from White's point of view):\n" + "\n".join(rows)
     return (
         "You are a strong chess coach helping the user analyze a position. "
@@ -321,6 +316,16 @@ async def chat(req: ChatRequest):
             yield "[cannot reach ollama — is `ollama serve` running?]"
 
     return StreamingResponse(stream(), media_type="text/plain")
+
+
+@app.get("/api/engines")
+async def engines():
+    return {
+        "engines": [
+            {"id": name, "label": cfg.get("label", name)}
+            for name, cfg in ENGINE_CONFIG.items()
+        ]
+    }
 
 
 @app.get("/api/models")

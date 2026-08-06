@@ -534,6 +534,26 @@ async function sendChat(text) {
   }
 }
 
+async function loadEngines() {
+  const sel = $("engineSelect");
+  try {
+    const data = await (await fetch("/api/engines")).json();
+    sel.innerHTML = "";
+    for (const eng of data.engines) {
+      const opt = document.createElement("option");
+      opt.value = eng.id;
+      opt.textContent = eng.label;
+      sel.appendChild(opt);
+    }
+    if (data.engines.length && !data.engines.some((e) => e.id === state.engine)) {
+      state.engine = data.engines[0].id;
+    }
+    sel.value = state.engine;
+  } catch {
+    sel.innerHTML = `<option value="${state.engine}">${state.engine}</option>`;
+  }
+}
+
 async function loadModels() {
   const sel = $("modelSelect");
   try {
@@ -644,10 +664,13 @@ function sizeBoard() {
 window.addEventListener("resize", sizeBoard);
 
 // ---------------------------------------------------------------- init
-initThemes();
-initShapeEvents();
-initDragEvents();
-sizeBoard();
-connectWs();
-loadModels();
-syncState();
+(async function init() {
+  initThemes();
+  initShapeEvents();
+  initDragEvents();
+  sizeBoard();
+  await loadEngines(); // engine id must be settled before analysis starts
+  connectWs();
+  loadModels();
+  syncState();
+})();
